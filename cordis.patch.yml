@@ -1,0 +1,5 @@
+# Register the MiniMax Code provider (dsh-minimax-connect fork).
+# Reuses the MiniMax Code desktop app sign-in; no separate login flow.
+- insert:
+    - id: llm-minimax-connect
+      name: dsh-minimax-connect
