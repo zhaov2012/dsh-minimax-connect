@@ -126,7 +126,7 @@ dsh plugin --profile desktop add https://gitee.com/mmw/dsh-minimax-connect.git
 
 > Gitee 这条地址必须带 `.git` 后缀。`gitee:owner/repo` 这种简写 pnpm 不认（`ERR_PNPM_UNSUPPORTED_PROTOCOL`），而 `https://gitee.com/mmw/dsh-minimax-connect`（不带 `.git`）会被 pnpm 当成 tarball 去下载、报 `ERR_PNPM_TARBALL_EXTRACT`。
 >
-> 镜像与 GitHub 上的 `main` 分支同源、同 commit（`c1d5d08`）。差别只有一处：DSH 的更新说明只从 GitHub 的 release feed 拉，Gitee 镜像没有 feed，插件页会显示「来源不可读」——版本对比仍然走 git commit，正常工作。
+> 镜像与 GitHub 上的 `main` 分支同源、同 commit，每次推送后两者保持一致。差别只有一处：DSH 的更新说明只从 GitHub 的 release feed 拉，Gitee 镜像没有 feed，插件页会显示「来源不可读」——版本对比仍然走 git commit，正常工作。
 
 **方式三：npm 安装**（发布后可用）
 
