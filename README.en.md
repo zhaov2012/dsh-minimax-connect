@@ -8,6 +8,7 @@ Bring the models of the **MiniMax Code desktop app (China region)**, already sig
 > Reasons for the fork and what changed:
 > - Fixed the React hooks violation in 0.11.0 (the spend/reset blocks ran as plain functions, raising React #310 and breaking the check-in panel).
 > - Added a background scheduler: credential renewal and check-in state refresh every 15 minutes, so the daily check-in no longer needs the plugin card open.
+> - Added an account pool: several accounts side by side, batch check-in, and automatic rotation on failure (see "Account pool" below).
 > - Renamed the package and plugin instance id (`dsh-minimax-connect`); it does not follow upstream updates.
 > The provider id (`minimaxcode`), the credential file (`~/.dsh/.minimaxcode-auth.json`) and the check-in state file are unchanged, so switching needs no re-login.
 
@@ -34,7 +35,7 @@ Several implementations exist in the same direction; for **how the plugin is str
 - **This project is for learning and research only.** It is not aimed at production use and comes with no commercial support.
 - **This is an unofficial plugin.** It is not affiliated with MiniMax or DeepSeek, and is not endorsed or authorized by either of them.
 - The plugin only **reads the credentials of the MiniMax Code account already signed in on your own machine**, and only drives **your own account on your own computer**.
-- **Do not** use this plugin for commercial purposes, beyond reasonable personal use, or for any bulk / multi-account / limit-evasion purpose.
+- **Do not** use this plugin for commercial purposes, beyond reasonable personal use, or to evade upstream limits and terms of service (the account pool keeps your own accounts from signing in repeatedly; it is not a way to bypass limits).
 - The plugin depends on **undocumented (non-public) MiniMax client APIs**. When MiniMax updates its client, those APIs may change and the plugin may stop working.
 - You are responsible for complying with the [MiniMax Terms of Service](https://agent.minimax.cn/doc/zh/terms-of-service.html). You bear all consequences of using this plugin (account restrictions, quota resets, service interruption, and so on).
 - The authors of this project are not liable for any direct or indirect loss caused by the use or misuse of this plugin.
@@ -254,6 +255,20 @@ The plugin page shows which day of the cycle it is, what that day is worth, and 
 - **A "Claim daily on its own" switch** (off by default) — with it on, the plugin claims once a day, and only when the server itself says the day can be claimed.
 
 The automatic claim is deliberately restrained: it only asks when the upstream says the day is claimable, at most once a day, never concurrently, never around any verification, and it shows the reason when something goes wrong rather than retrying quietly. Please check that this is within MiniMax's terms of service yourself.
+
+## Account pool
+
+Several **MiniMax Code accounts** can live side by side on one machine; the plugin picks one to send each request and can do every daily check-in in one go.
+
+- **Pool file**: `~/.dsh/.minimax-code-pool.json` (mode 0600, atomic writes). Each account keeps its own credential, credit readings, check-in progress and cooldown, and none of them overwrite each other.
+- **How an account is identified**: upstream has no userinfo endpoint, so the plugin uses `op_group_id` from the membership document as the account-level id. The display name defaults to "Account N" and can be renamed.
+- **The "account pool" switch only decides whether the plugin picks for you**: while it is off you can still switch, test and batch check-in manually — it locks nothing. With an empty pool every batch action is refused rather than silently running across all accounts.
+- **Pick order**: usable first (rate-limited / rejected credential / unreachable upstream go last) -> credits expiring soonest first -> higher balance first -> credential expiring later first -> account id as the final tiebreak, so the order never jitters.
+- **When it rotates**: 429 rate limiting, 402 no credits, 401 rejected credential and 5xx gateway errors rotate to the next account; parameter errors such as HTTP 400 do not (every account would answer 400). **A failure after bytes were emitted is never retried** — replaying would splice two partial answers together.
+- **Leaving and rejoining the pool**: rate limiting, spent quota or an unreachable upstream puts an account on a 30-minute cooldown; a credential rejected by upstream is disabled until you press "test" and it passes.
+- **Batch check-in**: the day's state is read for each account first, so an already-claimed day is only marked and sends no request (idempotent); one failing account marks its own row and the rest of the batch runs on.
+- **Adding an account**: "Add account" runs the same device code flow; once you authorize in the browser it joins the pool. **An existing single-account setup needs no migration**: on first start `~/.dsh/.minimaxcode-auth.json` becomes the first pool member, so there is nothing to sign in again.
+- Several accounts still means **accounts you hold yourself**: the pool does not register accounts, does not receive verification codes for you, and is not a way around upstream limits or terms of service.
 
 ## Credit balance and usage
 

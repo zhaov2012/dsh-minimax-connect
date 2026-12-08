@@ -1490,8 +1490,73 @@ interface DiagnosticsStatus {
   catalogSource?: string;
   /** The most recent upstream failure, in its own words. */
   lastUpstreamError?: string;
+  /** Where the account pool lives and what it holds. */
+  pool?: {
+    /** The pool file this plugin reads and writes. */
+    path: string;
+    /** How many accounts the pool holds. */
+    accounts: number;
+    /** Whether the pool decides which account serves a request. */
+    enabled: boolean;
+    /** The account serving requests, when one is chosen. */
+    currentId?: string;
+  };
   /** What the host offered the card, one entry per piece. */
   capability?: Record<string, string>;
+}
+/**
+ * One account in the pool, as the card reads it.
+ *
+ * The reads belong to the account, not to the plugin: a balance of 900 on one
+ * account says nothing about the next, so every row carries its own.
+ */
+interface PoolAccountStatus {
+  /** Stable id assigned when the account was added. */
+  id: string;
+  /** The name the person gave it ("账号 1" until renamed). */
+  label: string;
+  /** The region its credential belongs to. */
+  region: string;
+  /** Whether this account serves model requests now. */
+  current: boolean;
+  /** Whether the pool would pick it for a request now. */
+  available: boolean;
+  /** Why it is out of the pool for good, when it is ("credential-rejected"). */
+  blockedReason?: string;
+  /** When a temporary cooldown ends, in milliseconds since the epoch. */
+  coolingUntilMs?: number;
+  /** When its credential expires, in milliseconds since the epoch. */
+  expiresAtMs?: number;
+  /** The balance last read for this account. */
+  total?: number;
+  /** When that balance was read, in milliseconds since the epoch. */
+  updatedAtMs?: number;
+  /** Today's check-in, when the cycle was read for this account. */
+  today?: {
+    /** The upstream's day status: 1 upcoming, 2 claimable, 3 claimed, 4 disabled. */
+    status: number;
+    /** What the day is worth. */
+    points: number;
+    /** Whether the day can be claimed now. */
+    claimable: boolean;
+    /** Whether the day is already claimed. */
+    claimed: boolean;
+  };
+  /** The day this plugin last claimed for this account. */
+  lastClaimDay?: string;
+  /** What that claim granted. */
+  lastClaimPoints?: number;
+  /** The account's upstream group id, when the account API reported one. */
+  opGroupId?: string;
+}
+/** The account pool, as the card reads it. */
+interface PoolStatus {
+  /** Whether the pool decides which account serves a request. */
+  enabled: boolean;
+  /** The account serving requests, when one is chosen. */
+  currentId?: string;
+  /** The accounts held, in the order they were added. */
+  accounts: PoolAccountStatus[];
 }
 /** The plan the account subscribes to, as the card reads it. */
 interface PlanStatus {
@@ -1736,6 +1801,8 @@ interface StatusDocument {
   resetCardsError?: string;
   /** The facts a report needs, gathered in one place. */
   diagnostics?: DiagnosticsStatus;
+  /** The accounts the pool holds, and which one serves requests. */
+  pool?: PoolStatus;
   /** Whether the balance is drawn beside the composer. */
   showPill?: boolean;
   /** Active default options for direct H3 image-model calls in the model picker. */
@@ -1790,6 +1857,8 @@ interface StatusDeps {
   resetCardsError?: string;
   /** The facts a report needs, gathered in one place. */
   diagnostics?: DiagnosticsStatus;
+  /** The accounts the pool holds, and which one serves requests. */
+  pool?: PoolStatus;
   /** Whether the balance is drawn beside the composer. */
   showPill?: boolean;
   /** Active default options for direct H3 image-model calls in the model picker. */
