@@ -118,7 +118,17 @@ A host that does not know a manifest field ignores it (the manifest is not valid
 dsh plugin --profile desktop add github:JeffTsuiCUG/dsh-minimax-connect
 ```
 
-**Option 2: install from npm** (available once published)
+**Option 2: install from the Gitee mirror** (use this when GitHub is unreachable)
+
+```bash
+dsh plugin --profile desktop add https://gitee.com/mmw/dsh-minimax-connect.git
+```
+
+> The `.git` suffix is required. The `gitee:owner/repo` shorthand is not a protocol pnpm knows (`ERR_PNPM_UNSUPPORTED_PROTOCOL`), and `https://gitee.com/mmw/dsh-minimax-connect` without the suffix is taken for a tarball and fails with `ERR_PNPM_TARBALL_EXTRACT`.
+>
+> The mirror holds the same commit as the GitHub `main` branch (`c1d5d08`). The one difference: DSH reads update notes from the GitHub release feed only, so the plugin page reports the source as unreadable for a Gitee install — version comparison still runs off git commits and works normally.
+
+**Option 3: install from npm** (available once published)
 
 ```bash
 dsh plugin --profile desktop add dsh-minimax-connect
