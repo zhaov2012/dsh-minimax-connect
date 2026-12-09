@@ -1521,8 +1521,15 @@ interface PoolAccountStatus {
   current: boolean;
   /** Whether the pool would pick it for a request now. */
   available: boolean;
-  /** Why it is out of the pool for good, when it is ("credential-rejected"). */
+  /**
+   * Why it is out of the pool right now, when it is ("credential-rejected").
+   *
+   * A refusal is a timed mark, not a verdict: it comes off by itself once
+   * `blockedUntilMs` passes, or as soon as a read with this account succeeds.
+   */
   blockedReason?: string;
+  /** When that refusal stops counting, in milliseconds since the epoch. */
+  blockedUntilMs?: number;
   /** When a temporary cooldown ends, in milliseconds since the epoch. */
   coolingUntilMs?: number;
   /** When its credential expires, in milliseconds since the epoch. */

@@ -275,7 +275,8 @@ Several **MiniMax Code accounts** can live side by side on one machine; the plug
 - **The "account pool" switch only decides whether the plugin picks for you**: while it is off you can still switch, test and batch check-in manually — it locks nothing. With an empty pool every batch action is refused rather than silently running across all accounts.
 - **Pick order**: usable first (rate-limited / rejected credential / unreachable upstream go last) -> credits expiring soonest first -> higher balance first -> credential expiring later first -> account id as the final tiebreak, so the order never jitters.
 - **When it rotates**: 429 rate limiting, 402 no credits, 401 rejected credential and 5xx gateway errors rotate to the next account; parameter errors such as HTTP 400 do not (every account would answer 400). **A failure after bytes were emitted is never retried** — replaying would splice two partial answers together.
-- **Leaving and rejoining the pool**: rate limiting, spent quota or an unreachable upstream puts an account on a 30-minute cooldown; a credential rejected by upstream is disabled until you press "test" and it passes.
+- **Leaving and rejoining the pool**: rate limiting, spent quota or an unreachable upstream puts an account on a 30-minute cooldown; a credential rejected by upstream is set aside for five minutes and then tried again (a second refusal simply re-marks it). Any successful call — a refresh, a check-in cycle read, a claim, a balance read, a sign-in read — lifts "credential refused" on the spot, so neither "Test" nor "Check in all" is needed to revive an account any more.
+- **When it actually signs you out**: only when the credential is refused **twice, at least three minutes apart**. A gateway restart, or the desktop app and this plugin spending the same rotating refresh token, answer exactly like a revoked credential — one refusal is not evidence.
 - **Batch check-in**: the day's state is read for each account first, so an already-claimed day is only marked and sends no request (idempotent); one failing account marks its own row and the rest of the batch runs on.
 - **Adding an account**: "Add account" runs the same device code flow; once you authorize in the browser it joins the pool. **An existing single-account setup needs no migration**: on first start `~/.dsh/.minimaxcode-auth.json` becomes the first pool member, so there is nothing to sign in again.
 - Several accounts still means **accounts you hold yourself**: the pool does not register accounts, does not receive verification codes for you, and is not a way around upstream limits or terms of service.
@@ -589,7 +590,36 @@ The plugin follows semantic versioning, and **each level means the same thing** 
 | **major** (**x**.0.0) | a breaking change: the meaning of an existing configuration key changes, the surface is rearranged enough to need re-learning, or the host interface it depends on has moved on. |
 
 Every entry in the changelog opens with why it is that level, and with **what this release deliberately did not do** — the boundaries are worth knowing more than the features, so they come first.
-## Changelog
+## Changelog for this fork
+
+This fork restarts its version numbers at `0.1.0`. The section below it is the upstream history up to `0.11.0`, kept as it was for reference. Each entry opens the same way: why it is that level, and what the release deliberately did not do.
+
+### 0.4.0 (2026-12-09)
+
+> The version is **minor**: this release **changes** what happens after a credential is refused — it is no longer a permanent block, and no longer needs a manual "Test" or "Check in all" to come back. `status.pool.accounts[]` only **gains** `blockedUntilMs`, and `blockedReason` is narrowed to "waiting to retry right now". No existing key changes meaning.
+
+#### The pool recovers on its own
+
+- **Refused no longer means retired**: a credential the upstream refused used to be marked with `ACCOUNT_BLOCKED_MS = Number.MAX_SAFE_INTEGER` — only a manual "Test" cleared it. It is now a **timed mark** (`CREDENTIAL_RETRY_MS`, five minutes): when the wait is over the account rejoins the rotation by itself, and is marked again if it is still refused. A credential that really is gone fails the same way every time, so nothing retries forever and nothing stays stuck.
+- **Any successful call clears the mark**: a refresh that worked, a read check-in cycle, a claim, a balance read, a sign-in read — all five now lift "credential refused". This is the mechanism the "Test" and "Check in all" buttons used to provide, except the background tick now does it on its own every fifteen minutes.
+- **One 401 no longer signs you out**: any single `HTTP 401` used to call `revokePluginCredential()` — delete the credential file and switch accounts. But a gateway restart, or the desktop app and this plugin spending the same rotating refresh token, answer exactly like a revoked credential. A sign-out now requires **two refusals at least three minutes apart** (`REFUSAL_LIMIT` / `REFUSAL_SPAN_MS`); before that the request simply falls through to the next credential source (the desktop app, then the legacy JWT) and nothing is deleted. An account already waiting out a refusal is not counted again by the polls that keep running.
+- **The card stops asking for a sign-in once the wait is over**: `status.pool.accounts[].blockedReason` only appears while the wait is running, next to the new `blockedUntilMs`, and reads "Credential refused — retrying at HH:MM:SS". Both fields disappear once the account is tried again and works.
+
+#### The credit panel stops sitting on stale numbers
+
+- **The status route builds the document before sending headers**: `res.writeHead(200)` used to run **before** `await buildStatus()`, so any throw made the second `writeHead` in the catch throw `ERR_HTTP_HEADERS_SENT`, leaving the response unterminated and the client with a truncated body. The document is now built first, and the catch checks `headersSent`. The defect has been there since the route was written; it fired twice in this machine's log.
+- **One failing part no longer blanks the card**: `buildStatus` now wraps the balance, sign-in, auth and diagnostics reads in `readOr`. A part that fails degrades to "unknown" (auth reports `reason: "status-unavailable"`) and is recorded in `lastUpstreamError`, while everything else still renders — a card should not go blank because the diagnostics column could not be read.
+- **Both caches are dropped at once**: the status response carries `Cache-Control: no-store`, the client fetches with `cache: 'no-store'`, and `CREDIT_TTL_MS` went from 30s to 15s.
+- **Switching accounts re-reads immediately**: `activateAccount` now zeroes `lastCreditAtMs` / `lastSigninAtMs`. It used to carry the previous account's timestamps across, so for up to thirty seconds the panel showed the old account's balance.
+
+#### Deliberately not done
+
+- **No automatic re-sign-in**: when a credential really is dead (refused every time), you still press sign in. The device-code flow runs in the browser, and the plugin does not make that decision for you.
+- **The five-minute wait is not shortened**: that window exists for the race between the desktop app and this plugin over one rotating refresh token. Making it shorter only retries a dead credential more often; it does not bring it back.
+- **"Test" and "Check in all" are still there**: they are just no longer the only way out.
+- **`poolClaimAll` keeps its meaning**: it still claims everything claimable in one go; it is simply no longer needed to revive an account.
+
+## Changelog (upstream history, before the fork)
 
 ### 0.11.0 (2026-12-06)
 
