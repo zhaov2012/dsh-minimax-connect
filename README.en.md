@@ -594,6 +594,22 @@ Every entry in the changelog opens with why it is that level, and with **what th
 
 This fork restarts its version numbers at `0.1.0`. The section below it is the upstream history up to `0.11.0`, kept as it was for reference. Each entry opens the same way: why it is that level, and what the release deliberately did not do.
 
+### 0.5.0 (2026-12-09)
+
+> The version is **minor**: this release only **adds** one user-visible setting, the default reasoning level. `status` only **gains** `reasoning`, and `pluginState` only **gains** `defaultReasoningLevel`. No existing key changes meaning, and the rest of the interface is unchanged.
+
+#### Settings: default reasoning level
+
+- The plugin page gains a `Default reasoning level` dropdown beside the `Display` block. Its options are `Follow the model default / Low / Medium / High / XHigh / Max`. The default is **Follow the model default**, which is exactly the old behaviour: every model keeps the upstream `default_effort` it ships with.
+- Once a level is chosen, the adapter sets that model's `reasoning.defaultEffort` in the model info it returns; the host then sends it whenever a request names no level. The change takes effect **at once** — nothing to save and no restart (the adapter re-reads the setting on every request).
+- **Only models that declare the level use it.** A model whose upstream `effort_options` does not list the level keeps its own default and is never forced to an effort the gateway would reject. In today's catalog `M4` and `M3.1-Flash` declare low/medium/high/xhigh/max, while `M3` offers no effort levels at all (its reasoning is only on/off), so no choice changes M3.
+- The choices deliberately exclude `minimal` (pi-ai has it, upstream does not) and `default` (upstream's "default" just means "unspecified", not a level). The page note and the per-model hint say which models the chosen level actually applies to.
+
+#### Deliberately not done
+
+- **The host's `profile.reasoning` was not touched**: it is a single provider-wide value shared by every model, and a model that does not support the level would throw `UNSUPPORTED_REASONING_EFFORT`. The default is written into the adapter's model info instead, decided per model.
+- **No `options.reasoningEffort` is swapped in the stream**: `prepareCall` checks that the caller's level equals the one the host resolved, so the change can only happen in the model metadata layer.
+
 ### 0.4.0 (2026-12-09)
 
 > The version is **minor**: this release **changes** what happens after a credential is refused — it is no longer a permanent block, and no longer needs a manual "Test" or "Check in all" to come back. `status.pool.accounts[]` only **gains** `blockedUntilMs`, and `blockedReason` is narrowed to "waiting to retry right now". No existing key changes meaning.
