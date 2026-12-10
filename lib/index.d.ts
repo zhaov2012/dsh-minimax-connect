@@ -1546,6 +1546,8 @@ interface PoolAccountStatus {
   total?: number;
   /** When that balance was read, in milliseconds since the epoch. */
   updatedAtMs?: number;
+  /** Why the last balance read failed, when one did. */
+  creditError?: string;
   /** Today's check-in, when the cycle was read for this account. */
   today?: {
     /** The upstream's day status: 1 upcoming, 2 claimable, 3 claimed, 4 disabled. */

@@ -594,6 +594,20 @@ Every entry in the changelog opens with why it is that level, and with **what th
 
 This fork restarts its version numbers at `0.1.0`. The section below it is the upstream history up to `0.11.0`, kept as it was for reference. Each entry opens the same way: why it is that level, and what the release deliberately did not do.
 
+### 0.6.0 (2026-12-10)
+
+> The version is **minor**: this release only **adds** a user-visible refresh button and a `creditError` field on `status.pool.accounts[]`. No existing key changes meaning, and the rest of the interface is unchanged.
+
+#### The pool: every account's credits can be refreshed
+
+- **Latest credits without switching accounts**: the background now refreshes every non-current account's balance every two minutes, no longer depending on a check-in or on switching to that account; the current account keeps its existing fifteen-second cadence.
+- **A new `Refresh credits` button on the plugin page**: reads every account's balance in one pass and reports one line per account. `Check in all` now also reports each account's latest balance or the reason the read failed, instead of only saying the claim succeeded.
+- **Failures say why**: when an account's balance cannot be read, the card shows `Credit read failed: <reason>` rather than presenting a stale number as current. Only a credential the upstream actually refuses (HTTP 401) takes the account out of the pool to wait and retry; an ordinary network failure leaves it eligible.
+
+#### Deliberately not done
+
+- **No all-account read on every status poll**: that would scale requests with account count and slow the card down. Refreshing uses its own background cadence and the manual button.
+- **A failed read is not treated as an unusable account**: the reason is shown, but the account stays in rotation — an unreadable balance does not mean a dead credential.
 ### 0.5.0 (2026-12-09)
 
 > The version is **minor**: this release only **adds** one user-visible setting, the default reasoning level. `status` only **gains** `reasoning`, and `pluginState` only **gains** `defaultReasoningLevel`. No existing key changes meaning, and the rest of the interface is unchanged.
