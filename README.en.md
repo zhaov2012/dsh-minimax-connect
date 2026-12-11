@@ -594,6 +594,22 @@ Every entry in the changelog opens with why it is that level, and with **what th
 
 This fork restarts its version numbers at `0.1.0`. The section below it is the upstream history up to `0.11.0`, kept as it was for reference. Each entry opens the same way: why it is that level, and what the release deliberately did not do.
 
+### 0.7.0 (2026-12-11)
+
+> The version is **minor**: this release **changes** what happens after the upstream refuses a credential (HTTP 401). Instead of waiting five minutes only to hit the same token again, the plugin now forces one refresh with the refresh token and transparently retries on success; an account is marked refused only when the refresh token itself is dead. No field was added or removed, and `status.pool.accounts[].blockedReason` keeps its meaning.
+
+#### The pool: sessions killed early upstream now heal themselves
+
+- **401 forces a refresh and a replay**: the plugin used to decide whether to renew only from the local expiry (two minutes early). When the server ended a session ahead of that, the token still looked valid locally, so the same dead token was sent again and again, the account was marked refused, and only a manual re-login brought it back. Now any account API (sign-in panel, credits, claim, and the current account's credits/sign-in) responds to a 401 by forcing one refresh and replaying the call with the new token — the account comes back on its own, with no Test button and no re-login.
+- **Only a dead refresh token really refuses**: the forced refresh returns `signed-out` and marks the account refused only when its refresh token is also dead (renewal returns 401/400 or there is no refresh token). Refresh tokens rotate, so the new token is written back to the credential file and the pool and persisted every time.
+- **Coverage**: `claimPoolAccount`, `refreshPoolAccountCredits`, `refreshCredits`, `refreshSignin` and `performClaim` all share one "401 -> refresh once -> replay" path instead of each merely marking the failure.
+
+#### Deliberately not done
+
+- **No unbounded retry**: each API call forces at most one refresh and one replay; a second failure falls through to the existing refusal counter, so there is no loop against the upstream.
+- **The check-in window and refusal counter are unchanged**: a refused account still returns to the pool after five minutes, and a terminal refusal still needs consecutive rejections.
+- **No automatic re-login**: when the refresh token is truly dead, the device-code sign-in still needs your confirmation in a browser.
+
 ### 0.6.0 (2026-12-10)
 
 > The version is **minor**: this release only **adds** a user-visible refresh button and a `creditError` field on `status.pool.accounts[]`. No existing key changes meaning, and the rest of the interface is unchanged.
