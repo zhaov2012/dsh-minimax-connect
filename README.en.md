@@ -594,6 +594,19 @@ Every entry in the changelog opens with why it is that level, and with **what th
 
 This fork restarts its version numbers at `0.1.0`. The section below it is the upstream history up to `0.11.0`, kept as it was for reference. Each entry opens the same way: why it is that level, and what the release deliberately did not do.
 
+### 0.7.2 (2026-12-12)
+
+> The version is **patch**: this release fixes one defect — a stale "claimable" state after re-login or a successful claim. No new configuration key, no interface change; the existing surface and behaviour stay, only the display no longer lags behind the server.
+
+#### Sign-in card: shows the real state right after re-login or a claim
+
+- **No more lingering "claimable"**: the sign-in cycle is cached locally and the status poll has a five-minute TTL. After re-login (replacing the current account) or a successful claim, the pre-claim "claimable" panel lingered until the TTL expired, looking as if check-in needed two or three clicks — the points had already arrived, only the display was stale. Both operations now clear the cached cycle and timer, so the next status poll immediately reads the authoritative server state and the card shows "claimed" at once.
+
+#### Deliberately not done
+
+- **No change to claim/renewal logic**: claim requests, 401 self-healing and credit refresh are unchanged; only the display cache is cleared.
+- **The TTL is unchanged**: the status poll is still five minutes; key operations just invalidate it once.
+
 ### 0.7.1 (2026-12-12)
 
 > The version is **patch**: this release fixes one defect — the account pool disappeared when credits were unavailable. No new configuration key, no interface change; the existing surface and behaviour stay, only the pool that should not have been hidden is shown again.
