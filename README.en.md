@@ -594,6 +594,19 @@ Every entry in the changelog opens with why it is that level, and with **what th
 
 This fork restarts its version numbers at `0.1.0`. The section below it is the upstream history up to `0.11.0`, kept as it was for reference. Each entry opens the same way: why it is that level, and what the release deliberately did not do.
 
+### 0.7.3 (2026-12-12)
+
+> The version is **patch**: this release fixes one defect — a renewal race could mark a healthy account as refused and force a re-login. No new configuration key, no interface change.
+
+#### The pool: no more forced re-login from renewal races
+
+- **One renewal per account at a time**: the refresh token rotates on every exchange (the old one is single-use). The status poll refreshes credits and sign-in together, and model requests renew too, so several tasks could send the same old refresh token at once: the first succeeded and rotated it, the second was refused with the now-dead token, and the account was wrongly marked invalid and signed out. Renewals are now de-duplicated per account — only one request runs at a time and the rest await and share its result, so an account can no longer sign itself out.
+
+#### Deliberately not done
+
+- **No change to renewal timing or lifetime**: still renew two minutes before expiry, tokens still valid for twelve hours.
+- **No change to 401 self-healing or the sign-in cache**: 0.7.0/0.7.2 behaviour is untouched.
+
 ### 0.7.2 (2026-12-12)
 
 > The version is **patch**: this release fixes one defect — a stale "claimable" state after re-login or a successful claim. No new configuration key, no interface change; the existing surface and behaviour stay, only the display no longer lags behind the server.
