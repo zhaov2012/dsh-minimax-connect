@@ -594,6 +594,19 @@ Every entry in the changelog opens with why it is that level, and with **what th
 
 This fork restarts its version numbers at `0.1.0`. The section below it is the upstream history up to `0.11.0`, kept as it was for reference. Each entry opens the same way: why it is that level, and what the release deliberately did not do.
 
+### 0.7.1 (2026-12-12)
+
+> The version is **patch**: this release fixes one defect — the account pool disappeared when credits were unavailable. No new configuration key, no interface change; the existing surface and behaviour stay, only the pool that should not have been hidden is shown again.
+
+#### The pool: no longer hidden when credits cannot be read
+
+- **Switch accounts even when credits are unavailable**: the plugin page used to fall back to a minimal branch whenever the balance could not be read, drawing only the credit card and the generation panel and leaving the pool out — exactly when an account is in trouble and switching matters most. Now the pool stays visible and fully usable (add/delete/switch/test/check-in) even when the balance cannot be read.
+
+#### Deliberately not done
+
+- **The credit read is unchanged**: the balance is still read as before and still shows "unavailable" when it fails; this release only keeps the pool visible alongside it.
+- **The generation panel is untouched**: it never depended on the balance, so its behaviour is unchanged.
+
 ### 0.7.0 (2026-12-11)
 
 > The version is **minor**: this release **changes** what happens after the upstream refuses a credential (HTTP 401). Instead of waiting five minutes only to hit the same token again, the plugin now forces one refresh with the refresh token and transparently retries on success; an account is marked refused only when the refresh token itself is dead. No field was added or removed, and `status.pool.accounts[].blockedReason` keeps its meaning.
