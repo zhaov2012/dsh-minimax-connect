@@ -594,6 +594,24 @@ Every entry in the changelog opens with why it is that level, and with **what th
 
 This fork restarts its version numbers at `0.1.0`. The section below it is the upstream history up to `0.11.0`, kept as it was for reference. Each entry opens the same way: why it is that level, and what the release deliberately did not do.
 
+### 0.9.0 (2026-12-29)
+
+> Version is **minor**: new option to switch daily to the account with the most remaining credits.
+
+#### Daily pick of the richest account
+
+- **Option**: the account pool gains "Each day switch to the account with the most credits (ties at random)", enabled only while the pool is on and has accounts; stored in the pool file as `autoSelect`.
+- **Once a day**: the local date is recorded in `lastAutoSelectDay`; turning the option on triggers a pick immediately.
+- **Refresh first**: balances of the available accounts are re-read before comparing; the largest remaining balance wins, and ties among the leaders are broken at random instead of always preferring the first account.
+- **Available accounts only**: rate-limited, refused or expired accounts are skipped.
+- **Unreadable balances**: the current account is kept, the day is not marked and the pass retries after one minute.
+- **Coexists with rotation**: if the day's pick is later rate-limited or runs out, the existing rotation still switches to another account; the next day picks again.
+
+#### Deliberately not done
+
+- **No switching mid-request**: the pick runs in status polling or the background timer only.
+- **Default behavior unchanged**: the option is off by default and leaves the existing ordering untouched.
+
 ### 0.8.2 (2026-12-20)
 
 > The version is **patch**: this release fixes one defect — a credential the authorization server explicitly rejects with `invalid_grant` used to be retried every five minutes, and the card kept saying "Credential refused — retrying at ...". No new configuration key, no interface change.

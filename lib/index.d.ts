@@ -1578,6 +1578,10 @@ interface PoolAccountStatus {
 interface PoolStatus {
   /** Whether the pool decides which account serves a request. */
   enabled: boolean;
+  /** Whether the pool switches each day to the account with the most credits. */
+  autoSelect?: boolean;
+  /** The local day (YYYY-MM-DD) the daily auto-select last completed. */
+  lastAutoSelectDay?: string;
   /** The account serving requests, when one is chosen. */
   currentId?: string;
   /** The accounts held, in the order they were added. */
